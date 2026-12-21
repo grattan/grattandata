@@ -25,6 +25,8 @@ test_that("a Microdata folder without the marker file isn't the warehouse", {
   expect_true(is.na(find_warehouse(roots = root)))
   expect_true(is.na(find_warehouse(roots = file.path(root, "missing"))))
   expect_true(is.na(find_warehouse(roots = character(0))))
+  expect_true(is.na(find_warehouse(roots = NULL)))
+  expect_true(is.na(find_warehouse(roots = c(NA, ""))))
 })
 
 test_that("R_GRATTANDATA_WAREHOUSE overrides the search", {
@@ -54,7 +56,8 @@ test_that("folders are found on Windows", {
   home <- withr::local_tempdir()
   dir.create(file.path(home, "Organisation"))
   dir.create(file.path(home, "AppData"))
-  withr::local_envvar(OneDriveCommercial = "", OneDrive = "")
+  withr::local_envvar(OneDriveCommercial = "", OneDrive = "",
+                      R_GRATTANDATA_WAREHOUSE = "")
 
   roots <- onedrive_roots_windows(home = home,
                                   registry_paths = "C:/registry/path")
@@ -62,6 +65,10 @@ test_that("folders are found on Windows", {
   expect_true("C:/registry/path" %in% roots)
   expect_true(file.path(home, "Organisation") %in% roots)
   expect_false(file.path(home, "AppData") %in% roots)
+
+  # Without OneDrive there's nothing in the registry
+  roots <- onedrive_roots_windows(home = home, registry_paths = NULL)
+  expect_true(is.na(find_warehouse(roots = roots)))
 })
 
 test_that("data stored elsewhere can be read without the warehouse", {

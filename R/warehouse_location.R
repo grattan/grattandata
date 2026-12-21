@@ -132,7 +132,9 @@ find_warehouse <- function(roots = onedrive_roots()) {
   # A synced library may be a OneDrive folder itself, or sit one level down:
   # in a 'SharedLibraries' folder, under an organisation folder on Windows, or
   # as a shortcut added to someone's own OneDrive.
-  roots <- unique(roots[dir.exists(roots)])
+  roots <- as.character(unlist(roots))
+  roots <- unique(roots[!is.na(roots) & nzchar(roots)])
+  roots <- roots[dir.exists(roots)]
   children <- unlist(lapply(roots, list.dirs, recursive = FALSE,
                             full.names = TRUE))
   candidates <- file.path(c(roots, children), "Microdata")
@@ -211,7 +213,9 @@ onedrive_registry_paths <- function() {
     c(names(x), unlist(lapply(x, flatten), use.names = FALSE))
   }
 
-  paths <- unique(flatten(accounts))
+  # as.character() because flatten() gives NULL when OneDrive isn't set up,
+  # and dir.exists(NULL) is an error
+  paths <- unique(as.character(flatten(accounts)))
   paths <- paths[!is.na(paths) & grepl("^[A-Za-z]:\\\\|^\\\\\\\\", paths)]
   paths[dir.exists(paths)]
 }

@@ -12,8 +12,11 @@
 #' be shown, including details of the multiple matches.
 #'
 #' @details Note that certain file extensions, including ".zip", ".txt" and
-#' ".fst" are excluded from find_filename's search. If you want to load a ".fst"
-#' file, use `read_microdata(fast = TRUE)`
+#' ".fst", are excluded from find_filename's search unless you include that
+#' extension in `filename`. Files in "fst" and "parquet" folders, which hold
+#' fast-loading copies of other files, are also excluded unless you ask for
+#' a ".fst" or ".parquet" file. To load a fast-loading copy, use
+#' `read_microdata(fast = TRUE)`.
 #'
 #' @importFrom tools file_ext
 #'
@@ -38,10 +41,12 @@ find_filename <- function(filename) {
   all_files <- list.files(data_warehouse_path, full.names = TRUE, recursive = TRUE)
   all_files <- all_files[!tolower(file_ext(all_files)) %in% unused_extensions]
 
-  # Exclude folders that match these names
-  unused_folders <- paste0(c("/doc/", "/documentation/"),
-                           collapse = "|"
-  )
+  # Exclude folders that match these names. The fst/ and parquet/ folders hold
+  # fast-loading copies of other files, so are only searched when the user
+  # asks for that extension.
+  unused_folders <- c("doc", "documentation", "fst", "parquet")
+  unused_folders <- unused_folders[!unused_folders %in% tolower(supplied_ext)]
+  unused_folders <- paste0("/", unused_folders, "/", collapse = "|")
 
   all_files <- all_files[!grepl(unused_folders, all_files)]
 

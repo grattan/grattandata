@@ -25,3 +25,14 @@ write_parquet_file <- function(file, path) {
   
   arrow::write_parquet(file, parquet_path)
 }
+read_parquet_file <- function(path, setclass = "tbl", ...) {
+  .file <- arrow::read_parquet(path, ...)
+
+  if (setclass == "data.table") {
+    data.table::as.data.table(.file)
+  } else if (setclass == "data.frame") {
+    as.data.frame(.file)
+  } else {
+    .file
+  }
+}

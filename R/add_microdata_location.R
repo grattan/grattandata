@@ -3,8 +3,8 @@
 #' `file.path("~", "my_data", "hilda")
 #' 
 #' @description Some microdata, such as HILDA, has access restrictions that
-#' mean it cannot be stored on Dropbox, even with the security controls we 
-#' have in place. This function allows you to store microdata somewhere else,
+#' mean it cannot be stored in the Grattan data warehouse, even with the
+#' security controls we have in place. This function allows you to store microdata somewhere else,
 #' but still load it with the `read_microdata()` function. This increases 
 #' reproducibility within Grattan. `read_microdata()` will look both in the
 #' data warehouse and in the location you add with `add_microdata_location()`.

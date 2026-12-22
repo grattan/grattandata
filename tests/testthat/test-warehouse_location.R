@@ -17,10 +17,29 @@ test_that("the warehouse is found in a synced library or one level below", {
   expect_equal(find_warehouse(roots = org_dir), expected)
 })
 
+test_that("the warehouse is found when only its Microdata folder is synced", {
+  withr::local_envvar(R_GRATTANDATA_WAREHOUSE = "")
+  root <- withr::local_tempdir()
+
+  # As on Windows: <Organisation>/<Site> - Microdata
+  org_dir <- file.path(root, "Organisation")
+  expected <- make_warehouse(file.path(org_dir, "Site - Microdata"))
+  expect_equal(find_warehouse(roots = org_dir), expected)
+
+  # As when the folder itself is listed in the registry
+  expect_equal(find_warehouse(roots = expected), expected)
+
+  # As on a Mac: OneDrive-<Organisation>-<Site>-Microdata
+  mac_dir <- file.path(root, "OneDrive-Org-Site-Microdata")
+  expected <- make_warehouse(mac_dir)
+  expect_equal(find_warehouse(roots = mac_dir), expected)
+})
+
 test_that("a Microdata folder without the marker file isn't the warehouse", {
   withr::local_envvar(R_GRATTANDATA_WAREHOUSE = "")
   root <- withr::local_tempdir()
   dir.create(file.path(root, "Microdata"))
+  dir.create(file.path(root, "Site - Microdata"))
 
   expect_true(is.na(find_warehouse(roots = root)))
   expect_true(is.na(find_warehouse(roots = file.path(root, "missing"))))

@@ -21,7 +21,8 @@ The warehouse is found by looking in the folders that OneDrive
 syncs to (\code{~/Library/CloudStorage} on a Mac; the folders listed in
 the Windows registry by OneDrive, and those in your user folder, on a PC)
 for a \code{Microdata} folder that contains the warehouse's
-\code{_DO NOT DELETE THIS FOLDER_} file.
+\code{_DO NOT DELETE THIS FOLDER_} file. It's found whether you sync the
+whole library or just its \code{Microdata} folder.
 
 If the warehouse is synced somewhere unusual, set the
 \code{R_GRATTANDATA_WAREHOUSE} environment variable to the path of the

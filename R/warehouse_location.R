@@ -9,7 +9,8 @@
 #' syncs to (\code{~/Library/CloudStorage} on a Mac; the folders listed in
 #' the Windows registry by OneDrive, and those in your user folder, on a PC)
 #' for a \code{Microdata} folder that contains the warehouse's
-#' \code{_DO NOT DELETE THIS FOLDER_} file.
+#' \code{_DO NOT DELETE THIS FOLDER_} file. It's found whether you sync the
+#' whole library or just its \code{Microdata} folder.
 #'
 #' If the warehouse is synced somewhere unusual, set the
 #' \code{R_GRATTANDATA_WAREHOUSE} environment variable to the path of the
@@ -137,7 +138,14 @@ find_warehouse <- function(roots = onedrive_roots()) {
   roots <- roots[dir.exists(roots)]
   children <- unlist(lapply(roots, list.dirs, recursive = FALSE,
                             full.names = TRUE))
-  candidates <- file.path(c(roots, children), "Microdata")
+  folders <- c(roots, children)
+
+  # If only the Microdata folder is synced, rather than the whole library, it's
+  # named after the site too, e.g. '<Site> - Microdata' on Windows
+  candidates <- c(
+    file.path(folders, "Microdata"),
+    folders[grepl("Microdata$", basename(folders), ignore.case = TRUE)]
+  )
 
   found <- candidates[vapply(candidates, is_warehouse, logical(1))]
 
@@ -200,9 +208,13 @@ onedrive_registry_paths <- function() {
   # than called as utils::readRegistry(), which R CMD check flags elsewhere
   read_registry <- get("readRegistry", envir = asNamespace("utils"))
 
+  # readRegistry() warns about each value of a type it can't read, such as
+  # 64-bit numbers. None of those are paths.
   accounts <- tryCatch(
-    read_registry("Software\\Microsoft\\OneDrive\\Accounts",
-                  hive = "HCU", maxdepth = 4),
+    suppressWarnings(
+      read_registry("Software\\Microsoft\\OneDrive\\Accounts",
+                    hive = "HCU", maxdepth = 4)
+    ),
     error = function(e) list()
   )
 
@@ -223,8 +235,8 @@ onedrive_registry_paths <- function() {
 warehouse_not_found_message <- function() {
   paste0(
     "grattandata could not find the Grattan data warehouse on this computer.\n",
-    "* Check that the warehouse's SharePoint library is synced with OneDrive, ",
-    "and that it contains the 'Microdata' folder.\n",
+    "* Check that the warehouse's 'Microdata' folder on SharePoint is synced ",
+    "with OneDrive.\n",
     "* If it's synced somewhere unusual, set the R_GRATTANDATA_WAREHOUSE ",
     "environment variable to the path of the 'Microdata' folder, ",
     "e.g. in usethis::edit_r_environ()."

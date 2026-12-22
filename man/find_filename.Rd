@@ -23,6 +23,9 @@ input in the Grattan data warehouse.
 }
 \details{
 Note that certain file extensions, including ".zip", ".txt" and
-".fst" are excluded from find_filename's search. If you want to load a ".fst"
-file, use `read_microdata(fast = TRUE)`
+".fst", are excluded from find_filename's search unless you include that
+extension in `filename`. Files in "fst" and "parquet" folders, which hold
+fast-loading copies of other files, are also excluded unless you ask for
+a ".fst" or ".parquet" file. To load a fast-loading copy, use
+`read_microdata(fast = TRUE)`.
 }

@@ -9,7 +9,8 @@ read_microdata(
   fast = FALSE,
   catalog_file = NULL,
   setclass = "tbl",
-  write_fst = TRUE,
+  write_fast = FALSE,
+  write_fst = NULL,
   ...
 )
 }
@@ -21,10 +22,10 @@ file extension, such as ".dta", ".csv", or ".sas7bdat", the extension
 must match exactly. See examples below for more information.}
 
 \item{fast}{`FALSE` by default. If set to `TRUE`, `read_microdata()` will
-look for a ".fst" version of the file you have requested, and load it if
-it exists. fst files are a compressed data format that is quick to load.
-Note that .fst files do not include attributes such as column labels that
-may be present in Stata and SAS files.}
+look for a ".fst" or ".parquet" version of the file you have requested, and load it if
+it exists. If both exist, .fst will be preferred. Fast files are compressed data formats 
+that are quick to load. Note that fast files do not include attributes such as column 
+labels that may be present in Stata and SAS files.}
 
 \item{catalog_file}{Optional. Filename of SAS catalogue file,
 including extension. For use with SAS files that store labels in a
@@ -35,10 +36,14 @@ or a subdirectory of that directory. Will be ignored if `fast` is `TRUE`.}
 object you wish to import. Default is "tbl", a tibble. Other options are
 "data.table" and "data.frame". See `?rio::import`.}
 
-\item{write_fst}{TRUE by default. `read_microdata()` will look for a 
-.fst file that matches the location and name of the file you've requested. 
-If it doesn't find one, it will create one for future use. Set `write_fst` to
-FALSE if you do not want to create an `fst` file.}
+\item{write_fast}{`FALSE` by default. Set to "fst" or "parquet" to save a
+fast-loading copy of the file you've requested in that format, in an "fst"
+or "parquet" folder next to it, if one doesn't already exist. This needs
+permission to edit the data warehouse, so is usually only done by the
+people who manage it. No copy is made of a file that's already a ".fst"
+or ".parquet" file.}
+
+\item{write_fst}{Deprecated. Use `write_fast` instead.}
 
 \item{...}{arguments passed to `rio::import()`. See `?rio::import`}
 }
@@ -50,11 +55,11 @@ Run \code{browseVignettes("grattandata")} for  more on how to use
 \code{read_microdata()}.
 
 This function requires access to the Grattan Institute data warehouse, which
-is housed in the Grattan Institute Dropbox. If you do not have access to
-this Dropbox the function will not work. Run \code{check_dropbox_access()}
-if you are unsure if you have access. If you have selective sync enabled in
-Dropbox (as you should), the file may have to be downloaded before it can
-be imported, which may take time.
+is a SharePoint library synced to your computer with OneDrive. If you do not
+have access to it the function will not work. Run
+\code{check_warehouse_access()} if you are unsure if you have access. Files
+that are only stored online in OneDrive are downloaded before they're
+imported, which may take time.
 }
 \details{
 `read_microdata()` uses the `find_filename()` function to search the Grattan

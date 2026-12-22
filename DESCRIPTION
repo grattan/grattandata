@@ -1,30 +1,34 @@
 Package: grattandata
 Title: Use Microdata at Grattan Institute
-Version: 0.1.2
-Authors@R: 
-    c(person(given = "Matt",
-           family = "Cowgill",
-           role = c("aut", "cre"),
-           email = "matthew.cowgill@grattan.edu.au"),
-           person(given = "Jonathan",
-           family = "Nolan",
-           role = c("ctb"),
-           email = "jonathan.nolan@grattan.edu.au"))
+Version: 0.2.0
+Authors@R: c(
+    person("Matt", "Cowgill",
+                role = c("aut")),
+    person(given = "Jonathan", family = "Nolan",
+                role = c("ctb")),
+    person(given = "Matthew", family = "Bowes",
+                email = "matthew.bowes@grattan.edu.au",
+                role = c("cre")),
+    person(given = "Grattan Institute",
+                role = c("fnd")))
 Description: Load microdata from the Grattan Institute data warehouse in R.
 License: GPL-3
 Depends: R (>= 3.5.0)
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.1.1
 Imports: 
     magrittr,
-    jsonlite,
     rio,
     stringdist,
+    arrow,
+    data.table,
     fst
 Suggests: 
-    testthat (>= 2.1.0),
+    testthat (>= 3.1.7),
     knitr,
     rmarkdown,
-    microbenchmark
+    microbenchmark,
+    withr
 VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0

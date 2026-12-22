@@ -19,6 +19,21 @@ Speak to a Grattan R user to get access to the data warehouse. Post in
 Note that access to some parts (most) of the warehouse requires you to
 be an approved user of the relevant microdata.
 
+The warehouse is a SharePoint library that you sync to your computer
+with OneDrive. Once it’s synced, `grattandata` finds it automatically on
+a Mac or a PC. You can check with:
+
+``` r
+check_warehouse_access()
+```
+
+If the warehouse is synced somewhere unusual and can’t be found, set the
+`R_GRATTANDATA_WAREHOUSE` environment variable to the path of its
+`Microdata` folder. Run `usethis::edit_r_environ()`, add a line like
+this, and restart R:
+
+    R_GRATTANDATA_WAREHOUSE="path/to/the/warehouse/Microdata"
+
 ## Installation
 
 You can install `grattandata` from Github as follows:
@@ -62,14 +77,11 @@ files match your fragment. For example:
 
 ``` r
 vista <- read_microdata("VISTA12_16_")
-#> Error in find_filename(filename): Multiple files were found with VISTA12_16_ in the filename. .
+#> Error: Multiple files were found with VISTA12_16_ in the filename.
 #>  The matches are:
-#> victoria/vista/2012-2016/csv/2012_to_2016/H_VISTA12_16_SA1_V1.csv
-#> victoria/vista/2012-2016/csv/2012_to_2016/JTE_VISTA12_16_sa1_V1.csv
-#> victoria/vista/2012-2016/csv/2012_to_2016/JTW_VISTA12_16_SA1_V1.csv
-#> victoria/vista/2012-2016/csv/2012_to_2016/P_VISTA12_16_SA1_V1.csv
-#> victoria/vista/2012-2016/csv/2012_to_2016/S_VISTA12_16_SA1_V1.csv
-#> victoria/vista/2012-2016/csv/2012_to_2016/T_VISTA12_16_SA1_V1.csv
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/H_VISTA12_16_SA1_V1.csv
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/P_VISTA12_16_SA1_V1.csv
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/T_VISTA12_16_SA1_V1.csv
 ```
 
 You can now identify which file you want to load, and be more specific
@@ -77,9 +89,9 @@ with the fragment that you pass to `read_microdata()`.
 
 ### Data stored elsewhere
 
-Some data - like HILDA - can’t be stored on Dropbox with our other
-microdata. The function `add_microdata_location()` enables you to tell
-the {grattandata} package where to look for this off-warehouse
+Some data - like HILDA - can’t be stored in the data warehouse with our
+other microdata. The function `add_microdata_location()` enables you to
+tell the {grattandata} package where to look for this off-warehouse
 microdata. You use it like this:
 
 ``` r

@@ -1,11 +1,11 @@
 test_that("find_filename finds filename", {
-  skip_on_ci()
+  skip_if_no_warehouse()
   skip_on_cran()
 
-  expect_is(find_filename("SIH15bh.dta"), "character")
+  expect_type(find_filename("SIH15bh.dta"), "character")
   
   # When requesting a .zip file, function should return it
-  expect_is(find_filename("census.zip"), "character")
+  expect_type(find_filename("census.zip"), "character")
   
   expect_true(file.exists(find_filename("census.zip")))
 

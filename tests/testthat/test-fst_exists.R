@@ -2,7 +2,7 @@ library(microbenchmark)
 
 test_that("fst functions work", {
 
-  skip_on_ci()
+  skip_if_no_warehouse()
   skip_on_cran()
 
   stata_path <- find_filename("SIH17bh.dta")

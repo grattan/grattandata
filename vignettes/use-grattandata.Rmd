@@ -22,13 +22,13 @@ Microdata is sensitive. Providers of microdata - like the ABS, the ATO and the M
 
 ## The Grattan data warehouse
 
-The Grattan data warehouse is a folder on our Dropbox that contains all of the microdata we use in our day to day work. 
+The Grattan data warehouse is a SharePoint library, synced to your computer with OneDrive, that contains all of the microdata we use in our day to day work. 
 
-Some of the data is available to all Grattan users, but some is only available to users who have been approved by the organisation providing the data. Once you have been approved by the relevant organisation, contact Matt or Jonathan and you will be given access to the sub folder on Dropbox that contains the microdata you've been approved to access. 
+Some of the data is available to all Grattan users, but some is only available to users who have been approved by the organisation providing the data. Once you have been approved by the relevant organisation, contact Matt or Jonathan and you will be given access to the sub folder of the warehouse that contains the microdata you've been approved to access. 
 
 Grattan requires that sensitive microdata is only stored within the data warehouse. There are several reasons for this: 
 
-1. Dropbox allows us to carefully monitor who has access to each dataset.
+1. SharePoint allows us to carefully monitor who has access to each dataset.
 2. When multiple people perform analysis on the same data we can ensure that they are using the same version of the files, and
 3. Having multiple copies of microdata in Grattan team folders can clutter everybody's hard drives. 
 
@@ -38,10 +38,10 @@ Grattan requires that sensitive microdata is only stored within the data warehou
 Usually when importing data into an R session, you need to tell R where the file is on your computer:
 
 ```{r eval=FALSE}
-vista <- read_microdata("/Users/jnolan1/Dropbox (Grattan Institute)/data/microdata/victoria/vista/2009/csv/JourneyToWork_VISTA09_v3_VISTA_Online.csv")
+vista <- rio::import("/Users/your_name/path/to/the/warehouse/Microdata/victoria/vista/2009/csv/JourneyToWork_VISTA09_v3_VISTA_Online.csv")
 ```
 
-Doing this for a file on Dropbox is cumbersome, because that file reference only works on your computer. If you move to a new computer or somebody needs to check your work, it will be a struggle to replicate your analysis. 
+Doing this for a file in the warehouse is cumbersome, because that file reference only works on your computer. If you move to a new computer or somebody needs to check your work, it will be a struggle to replicate your analysis. 
 
 You can instead use the grattandata package so that your analysis will work across Grattan. 
 
@@ -65,6 +65,16 @@ Once the package is installed it needs to be run every time you start a new R se
 library(grattandata)
 ```
 
+### Finding the warehouse
+
+`grattandata` finds the warehouse automatically once its SharePoint library is synced with OneDrive, on a Mac or a PC. Check that it can with:
+
+```{r eval=FALSE}
+check_warehouse_access()
+```
+
+If the warehouse is synced somewhere unusual, set the `R_GRATTANDATA_WAREHOUSE` environment variable to the path of its `Microdata` folder. Run `usethis::edit_r_environ()`, add a line like `R_GRATTANDATA_WAREHOUSE="path/to/the/warehouse/Microdata"`, and restart R.
+
 ### Read microdata with `read_microdata()`
 
 `read_microdata()` can now be used instead of `import()` or `read_csv()` to import data from the Grattan data warehouse into R. 
@@ -84,9 +94,13 @@ vista <- read_microdata("victoria/vista/2009/csv/P_VISTA12_16_SA1_V1.csv")
 
 If you give `read_microdata()` a filename fragment that matches multiple files, it will return an informative error message telling you which files match your fragment. For example:
 
-```{r error=TRUE}
+```{r eval=FALSE}
 vista <- read_microdata("VISTA12_16_")
-
+#> Error: Multiple files were found with VISTA12_16_ in the filename.
+#>  The matches are:
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/H_VISTA12_16_SA1_V1.csv
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/P_VISTA12_16_SA1_V1.csv
+#> .../victoria/vista/2012-2016/csv/2012_to_2016/T_VISTA12_16_SA1_V1.csv
 ```
 
 You can now  identify which file you want to load, and be more specific with the text that you pass to `read_microdata()`.

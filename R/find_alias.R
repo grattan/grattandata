@@ -10,8 +10,10 @@ find_alias <- function(filename) {
   .filename <- basename(filename)
   .filename <- tolower(.filename)
   
-  data_warehouse_path <- get_data_path()
-  
+  # Without the warehouse, suggestions come from the aliases alone
+  data_warehouse_path <- tryCatch(get_data_path(),
+                                  error = function(e) character(0))
+
   all_files <- list.files(data_warehouse_path, recursive = TRUE)
   all_files <- all_files[!tolower(file_ext(all_files)) %in% unused_extensions]
   all_files <- basename(all_files)

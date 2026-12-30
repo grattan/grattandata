@@ -7,11 +7,11 @@
 #' \code{read_microdata()}.
 #'
 #' This function requires access to the Grattan Institute data warehouse, which
-#' is housed in the Grattan Institute Dropbox. If you do not have access to
-#' this Dropbox the function will not work. Run \code{check_dropbox_access()}
-#' if you are unsure if you have access. If you have selective sync enabled in
-#' Dropbox (as you should), the file may have to be downloaded before it can
-#' be imported, which may take time.
+#' is a SharePoint library synced to your computer with OneDrive. If you do not
+#' have access to it the function will not work. Run
+#' \code{check_warehouse_access()} if you are unsure if you have access. Files
+#' that are only stored online in OneDrive are downloaded before they're
+#' imported, which may take time.
 #'
 #' @param filename A filename, or fragment of a filename, corresponding to
 #' a file in the Grattan data warehouse, such as "SIH15BP.dta".
@@ -20,10 +20,10 @@
 #' must match exactly. See examples below for more information.
 #'
 #' @param fast `FALSE` by default. If set to `TRUE`, `read_microdata()` will
-#' look for a ".fst" version of the file you have requested, and load it if
-#' it exists. fst files are a compressed data format that is quick to load.
-#' Note that .fst files do not include attributes such as column labels that
-#' may be present in Stata and SAS files.
+#' look for a ".fst" or ".parquet" version of the file you have requested, and load it if
+#' it exists. If both exist, .fst will be preferred. Fast files are compressed data formats 
+#' that are quick to load. Note that fast files do not include attributes such as column 
+#' labels that may be present in Stata and SAS files.
 #'
 #' @param catalog_file Optional. Filename of SAS catalogue file,
 #' including extension. For use with SAS files that store labels in a
@@ -34,10 +34,14 @@
 #' object you wish to import. Default is "tbl", a tibble. Other options are
 #' "data.table" and "data.frame". See `?rio::import`.
 #' 
-#' @param write_fst TRUE by default. `read_microdata()` will look for a 
-#' .fst file that matches the location and name of the file you've requested. 
-#' If it doesn't find one, it will create one for future use. Set `write_fst` to
-#' FALSE if you do not want to create an `fst` file.
+#' @param write_fast `FALSE` by default. Set to "fst" or "parquet" to save a
+#' fast-loading copy of the file you've requested in that format, in an "fst"
+#' or "parquet" folder next to it, if one doesn't already exist. This needs
+#' permission to edit the data warehouse, so is usually only done by the
+#' people who manage it. No copy is made of a file that's already a ".fst"
+#' or ".parquet" file.
+#'
+#' @param write_fst Deprecated. Use `write_fast` instead.
 #'
 #' @param ... arguments passed to `rio::import()`. See `?rio::import`
 #'
@@ -75,6 +79,7 @@
 #'
 #' @importFrom rio import
 #' @importFrom fst write_fst
+#' @importFrom arrow write_parquet read_parquet
 #'
 #' @name read_microdata
 #' @export
@@ -83,9 +88,10 @@ read_microdata <- function(filename,
                            fast = FALSE,
                            catalog_file = NULL,
                            setclass = "tbl",
-                           write_fst = TRUE,
+                           write_fast = FALSE,
+                           write_fst = NULL,
                            ...) {
-  if (class(filename) != "character") {
+  if (!is.character(filename)) {
     stop("`filename` must be a character string.")
   }
 
@@ -101,12 +107,27 @@ read_microdata <- function(filename,
     catalog_file <- NULL
   }
 
+  if (!is.null(write_fst)) {
+    warning("`write_fst` is deprecated. Use `write_fast = \"fst\"` instead.",
+            call. = FALSE)
+    write_fast <- if (isTRUE(write_fst)) "fst" else FALSE
+  }
+
+  if (!isFALSE(write_fast) &&
+      !(length(write_fast) == 1 && write_fast %in% c("fst", "parquet"))) {
+    stop("`write_fast` must be FALSE, \"fst\" or \"parquet\".", call. = FALSE)
+  }
+
   path <- find_filename(filename)
+  source_path <- path
   fst_present <- fst_exists(path)
+  parquet_present <- parquet_exists(path)
 
   if (isTRUE(fast)) {
     if (isTRUE(fst_present)) {
       path <- construct_fst_path(path)
+    } else if (isTRUE(parquet_present)) {
+      path <- construct_parquet_path(path)
     }
   }
 
@@ -141,7 +162,11 @@ read_microdata <- function(filename,
   # to haven::read_dta, a warning is thrown.
   # We want to avoid that, so don't pass arg when user hasn't supplied it
 
-  if (is.null(matched_catalog_file)) {
+  if (tolower(tools::file_ext(path)) == "parquet") {
+    # rio reads parquet with nanoparquet; arrow is used here instead, as it's
+    # already needed to write parquet files and handles large files well
+    .file <- read_parquet_file(path, setclass = setclass, ...)
+  } else if (is.null(matched_catalog_file)) {
     .file <- rio::import(
       file = path,
       setclass = setclass,
@@ -156,12 +181,26 @@ read_microdata <- function(filename,
     )
   }
 
-  # If an .fst file is not present, we want to create one for next time
-  if (isFALSE(fst_present) & isTRUE(write_fst)) {
-    has_write_access <- file.access(path, 2) == 0
-    
-    if(isTRUE(has_write_access)) {
-      write_fst_file(file = .file, path = path)
+  # Save a fast-loading copy if asked to and there isn't one in that format.
+  # A file that's already a fast-loading copy is never copied again.
+  is_fast_file <- tolower(tools::file_ext(source_path)) %in% c("fst", "parquet")
+
+  if (!isFALSE(write_fast) && !is_fast_file) {
+    copy_present <- if (write_fast == "fst") fst_present else parquet_present
+    has_write_access <- file.access(dirname(source_path), 2) == 0
+
+    if (!copy_present && isTRUE(has_write_access)) {
+      tryCatch(
+        if (write_fast == "fst") {
+          write_fst_file(file = .file, path = source_path)
+        } else {
+          write_parquet_file(file = .file, path = source_path)
+        },
+        error = function(e) {
+          warning("Could not save a fast-loading copy of ", source_path,
+                  ": ", conditionMessage(e), call. = FALSE)
+        }
+      )
     }
   }
 
